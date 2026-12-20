@@ -85,9 +85,15 @@ Error response:
 | `GET` | `/vendor/payments` | `VENDOR` | View own payment order history |
 | `GET` | `/vendor/payments/:id` | `VENDOR` | View single own payment order status |
 
-### 2.6 Notifications & Media (`/notifications`, `/media`)
+### 2.6 Notifications, Orders & Media (`/notifications`, `/orders`, `/media`)
 | Method | Path | Roles | Description |
 |---|---|---|---|
+| `POST` | `/orders` | Authenticated | Create official order from stall cart (`stallId`) or chat (`conversationId`) with `building`/`apartmentCode`/`deliveryAddress`, atomically lock/decrement stock, post `ORDER_CREATED` message, and notify stall owner |
+| `GET` | `/orders/me` | Authenticated | List buyer's placed orders with items |
+| `PATCH` | `/orders/:id/cancel` | Authenticated | Buyer cancels own `NEW` order & restores stock |
+| `GET` | `/vendor/orders` | `VENDOR` | List orders received by vendor's stall |
+| `PATCH` | `/vendor/orders/:id/status` | `VENDOR` | Update order status (`NEW -> DELIVERING -> COMPLETED/CANCELLED`) |
+| `GET` | `/vendor/customers` | `VENDOR` | Mini-CRM customer spending & messaging report |
 | `GET` | `/notifications` | Authenticated | Paginated in-app notifications |
 | `PATCH` | `/notifications/:id/read` | Authenticated | Mark notification as read |
 | `POST` | `/media/presign-upload` | Authenticated | Generate S3 presigned PUT URL (strict MIME/size/prefix rules) |

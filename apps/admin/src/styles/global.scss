@@ -1,0 +1,71 @@
+@use './tokens.scss' as *;
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: $surface-bg;
+  color: $text-primary;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.vnd-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: $brand-primary;
+}
+
+.admin-brand-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  background: linear-gradient(135deg, $brand-primary 0%, $brand-primary-dark 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: $brand-secondary;
+    color: $brand-primary-dark;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  .brand-subtitle {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.8);
+  }
+}
+
+.admin-kpi-card {
+  border-radius: 14px !important;
+  border: 1px solid #f0e6dc !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &.clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(201, 29, 34, 0.08);
+    cursor: pointer;
+  }
+}
+
+.login-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, $brand-primary 0%, $brand-primary-dark 100%);
+  padding: 24px;
+}

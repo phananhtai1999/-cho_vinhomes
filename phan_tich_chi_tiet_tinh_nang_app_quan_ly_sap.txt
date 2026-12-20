@@ -1,0 +1,153 @@
+================================================================================
+TÀI LIỆU PHÂN TÍCH CHI TIẾT CÁC PHÂN HỆ TÍNH NĂNG
+DỰ ÁN: ỨNG DỤNG QUẢN LÝ SẠP HÀNG KHU DÂN CƯ
+================================================================================
+
+1. PHÂN QUYỀN HỆ THỐNG & ĐỊNH HƯỚNG GIAO DIỆN
+--------------------------------------------------------------------------------
+1.1. Các nhóm người dùng (Roles):
+- Cư dân (Khách hàng): Sử dụng Mobile App (iOS/Android) để xem sạp, tìm sản phẩm,
+  nhắn tin đặt hàng và liên hệ hỗ trợ.
+- Chủ sạp (Người bán): Sử dụng Mobile App để tạo sạp, quản lý tối đa 100 sản phẩm,
+  chat nhận đơn, xem báo cáo khách hàng, thuê tài xế (12.000đ/cuốc), mua gói thuê
+  sạp và gói Marketing đẩy Top.
+- Admin (Ban quản lý): Sử dụng Web Dashboard để quản trị hệ thống, duyệt giao dịch
+  chuyển khoản QR, cấu hình bảng giá, điều phối cuốc tài xế và xem thống kê.
+- Đội tài xế nội khu (Khuyến nghị mở rộng): Nhận cuốc xe điều phối từ Admin hoặc
+  qua nhóm Zalo/Telegram/App riêng.
+
+1.2. Định hướng giao diện (Theme Đỏ - Vàng):
+- Màu Đỏ: Màu thương hiệu chủ đạo (Thanh tiêu đề, nút hành động chính như
+  "Đặt hàng", "Thanh toán", "Tạo đơn").
+- Màu Vàng / Vàng cam: Màu nhấn ưu tiên (Nhãn "Sạp Nổi Bật / Đẩy Top", badge
+  khuyến mãi, làm nổi bật gói thuê 12 tháng tiết kiệm).
+- Màu nền: Trắng hoặc xám nhạt (#F5F5F5) cho danh sách sản phẩm và khung chat
+  để đảm bảo độ tương phản, dễ đọc và không gây mỏi mắt.
+
+
+2. PHÂN HỆ CƯ DÂN (BUYER - MOBILE APP)
+--------------------------------------------------------------------------------
+2.1. Đăng ký và Đăng nhập:
+- Thông tin cơ bản: Họ tên và Số điện thoại.
+- Khuyến nghị bổ sung: Mật khẩu hoặc xác thực OTP (SMS/Zalo ZNS) để bảo mật tài
+  khoản; bổ sung trường "Số căn hộ / Tòa nhà" (không bắt buộc lúc đăng ký, có thể
+  điền khi đặt hàng) để chủ sạp giao đồ nhanh chóng.
+
+2.2. Trang chủ và Danh sách sạp:
+- Khu vực Sạp Đẩy Top (Marketing): Hiển thị cố định ở trên cùng, có khung viền
+  màu vàng hoặc gắn nhãn "Nổi bật".
+- Danh sách sạp đang hoạt động: Chỉ hiển thị các sạp còn hạn thuê (ACTIVE).
+- Tìm kiếm & Lọc: Tìm theo tên sạp, tên sản phẩm; lọc theo danh mục (Thực phẩm
+  tươi sống, Đồ ăn chín, Tạp hóa, Dịch vụ...).
+- Lối vào nhanh "Đăng ký mở sạp": Dẫn tới màn hình bảng giá 4 gói thuê sạp.
+
+2.3. Trang chi tiết sạp & Trạng thái sản phẩm:
+- Thông tin sạp: Ảnh bìa, tên sạp, giờ mở cửa, mô tả ngắn, thông tin liên hệ và
+  nút "Nhắn tin đặt hàng" cố định ở cuối màn hình.
+- Danh sách sản phẩm: Hiển thị hình ảnh, tên, giá bán và trạng thái:
+  + Còn hàng: Hiển thị bình thường, cho phép chọn để gửi vào khung chat.
+  + Bán hết: Làm mờ ảnh, gắn nhãn "Hết hàng", khóa nút chọn mua.
+
+2.4. Chat riêng với chủ sạp để đặt hàng:
+- Nhắn tin trực tiếp theo thời gian thực (Real-time), hỗ trợ gửi văn bản và ảnh.
+- Gửi thẻ sản phẩm: Cư dân có thể chọn nhanh sản phẩm từ trang sạp để gửi kèm
+  số lượng trực tiếp vào khung chat giúp chủ sạp chốt đơn nhanh và chính xác.
+
+2.5. Trung tâm hỗ trợ:
+- Hiển thị các nút liên kết nhanh: Mở Zalo, Mở Fanpage Facebook, Gọi Hotline.
+- Dữ liệu liên hệ được lấy động từ phần cài đặt của Admin.
+
+
+3. PHÂN HỆ CHỦ SẠP (SELLER - MOBILE APP)
+--------------------------------------------------------------------------------
+3.1. Đăng ký, Đăng nhập & Tạo sạp:
+- Đăng nhập bằng Số điện thoại + Mật khẩu.
+- Khởi tạo sạp: Nhập tên sạp, danh mục kinh doanh, SĐT liên hệ, mô tả, ảnh đại
+  diện/ảnh bìa.
+- Sạp mới tạo ở trạng thái PENDING (Chờ thanh toán gói thuê để kích hoạt).
+
+3.2. Quản lý sản phẩm (Giới hạn tối đa 100 sản phẩm):
+- Chức năng Thêm / Sửa / Xóa sản phẩm (Tên, giá, hình ảnh, mô tả).
+- Bộ đếm giới hạn: Hiển thị trực quan số lượng hiện tại (VD: 42/100 sản phẩm) và
+  chặn tạo mới ở cấp Backend khi đạt mốc 100 sản phẩm.
+- Cập nhật trạng thái nhanh: Nút gạt (Toggle) chuyển đổi "Còn hàng / Bán hết"
+  ngay tại danh sách trong 1 chạm.
+
+3.3. Quản lý Chat & Nhận đơn hàng:
+- Danh sách hội thoại với cư dân, có thông báo đẩy (Push Notification) khi có tin
+  nhắn mới.
+- Chốt đơn ngay trong khung chat: Có nút "Tạo đơn hàng" để ghi nhận nhanh các món
+  khách đặt, tổng tiền và địa chỉ căn hộ.
+- Quản lý trạng thái đơn: Mới tạo -> Đang giao -> Hoàn thành / Hủy.
+
+3.4. Thuê tài xế giao hàng (12.000đ / cuốc):
+- Giao diện đặt tài xế: Chủ sạp nhập "Số lượng đơn/cuốc muốn book" và ghi chú
+  (tòa nhà nhận/giao, thời gian lấy hàng).
+- Tự động tính cước phí: Tổng tiền = Số lượng đơn x 12.000đ.
+- Theo dõi lịch sử đặt tài xế, trạng thái cuốc xe (Chờ điều phối -> Đã nhận ->
+  Hoàn thành) và tổng hợp chi phí giao hàng theo ngày/tháng.
+
+3.5. Bảng giá thuê sạp (4 gói) & Marketing đẩy sạp:
+- Bảng giá thuê sạp: Hiển thị rõ 4 gói: 1 tháng, 3 tháng, 6 tháng, 12 tháng
+  (kèm nhãn % tiết kiệm cho gói dài hạn).
+- Marketing đẩy sạp lên trên cùng: Mua gói đẩy Top theo thời hạn (VD: 3 ngày,
+  7 ngày, 30 ngày) để sạp xuất hiện ở khu vực nổi bật đầu trang chủ.
+- Luồng thanh toán VietQR:
+  + Khi chọn gói, hệ thống sinh mã QR ngân hàng điền sẵn số tiền và nội dung
+    chuyển khoản định danh (VD: THUESAP S015 3THANG hoặc DAYTOP S015).
+  + Chủ sạp quét mã chuyển khoản và bấm "Tôi đã chuyển khoản" để gửi yêu cầu
+    xác nhận tới Admin.
+
+3.6. Báo cáo chi tiết từng khách hàng (Mini-CRM):
+- Thống kê danh sách tất cả khách hàng đã từng nhắn tin và đặt hàng cho sạp.
+- Thông tin chi tiết mỗi khách: Họ tên, SĐT, thời gian nhắn tin gần nhất, tổng
+  số đơn đã đặt, tổng giá trị đã chi tiêu và lịch sử các đơn hàng cụ thể.
+
+
+4. PHÂN HỆ QUẢN TRỊ (ADMIN - WEB DASHBOARD)
+--------------------------------------------------------------------------------
+4.1. Bảng điều khiển (Dashboard tổng quan):
+- Biểu đồ doanh thu tách bạch 3 nguồn:
+  1) Phí thuê sạp (4 gói).
+  2) Phí Marketing đẩy Top.
+  3) Phí dịch vụ thuê tài xế (12.000đ/cuốc).
+- Chỉ số vận hành nhanh: Tổng cư dân, số sạp đang hoạt động, số sạp sắp hết hạn
+  (3-7 ngày tới), giao dịch QR chờ duyệt, cuốc tài xế chờ điều phối.
+
+4.2. Duyệt thanh toán QR & Tự động gia hạn:
+- Danh sách giao dịch chờ duyệt kèm mã nội dung chuyển khoản, tên sạp, loại gói,
+  số tiền.
+- Khi Admin bấm "Xác nhận":
+  + Với gói thuê sạp: Hệ thống tự động cộng thêm thời hạn vào ngày hết hạn hiện
+    tại (nếu đang còn hạn) hoặc tính từ thời điểm duyệt và tự động mở lại sạp
+    (nếu sạp đã hết hạn/đang bị ẩn).
+  + Với gói Marketing: Tự động bật cờ ưu tiên đẩy Top và hẹn giờ kết thúc.
+  + Tự động gửi thông báo (Push Notification) báo thành công cho chủ sạp.
+- (Tùy chọn nâng cấp: Tích hợp Webhook ngân hàng qua SePay/Casso để duyệt tự
+  động 24/7).
+
+4.3. Quản lý sạp & Điều phối tài xế:
+- Xem danh sách toàn bộ sạp, hỗ trợ khóa/mở sạp thủ công nếu vi phạm nội quy.
+- Màn hình tiếp nhận yêu cầu book tài xế từ chủ sạp theo thời gian thực để điều
+  phối nhân sự giao hàng và đối soát công nợ phí ship.
+
+4.4. Cài đặt hệ thống:
+- Cấu hình giá tiền 4 gói thuê sạp, giá các gói đẩy Top, đơn giá cuốc tài xế
+  (mặc định 12.000đ).
+- Cấu hình thông tin tài khoản ngân hàng nhận VietQR.
+- Cấu hình thông tin hỗ trợ: Link Zalo, Link Facebook, Số Hotline.
+
+
+5. CƠ CHẾ TỰ ĐỘNG & RÀNG BUỘC HỆ THỐNG
+--------------------------------------------------------------------------------
+- Tự động hết hạn và ẩn sạp (Cronjob):
+  + Hệ thống chạy tác vụ định kỳ quét các sạp có thời gian hết hạn nhỏ hơn thời
+    điểm hiện tại.
+  + Tự động chuyển trạng thái sạp sang EXPIRED -> Ẩn hoàn toàn khỏi trang chủ
+    và tìm kiếm của cư dân. Chủ sạp vẫn vào được trang quản lý để gia hạn.
+  + Tự động gửi thông báo nhắc gia hạn trước khi hết hạn 7 ngày, 3 ngày và 1 ngày.
+- Cơ chế sắp xếp Sạp Đẩy Top:
+  + Ưu tiên hiển thị các sạp còn hạn đẩy Top lên trên cùng. Nếu nhiều sạp cùng
+    đẩy Top, áp dụng xoay vòng theo thời gian mua gần nhất hoặc ngẫu nhiên theo
+    phiên để đảm bảo công bằng.
+================================================================================

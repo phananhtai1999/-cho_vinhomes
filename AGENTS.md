@@ -58,5 +58,5 @@ Core project documentation in `docs/`:
 ## Critical Non-Negotiable Rules
 1. **No client-side trust for payments**: Uploading a receipt NEVER activates a stall; only `SUPER_ADMIN` confirmation inside an atomic DB transaction activates/extends a stall and logs an immutable `AuditLog`.
 2. **Backend-enforced limits**: 1 stall/vendor, max 100 products/stall, initial 100-stall cap, DB-backed integer VND pricing.
-3. **Scope control**: Online checkout, delivery, commissions, auto-bank sync, and live in-app chat are **out of MVP scope** until explicitly approved.
+3. **Scope & Approved Additions**: Online checkout gateway, delivery driver dispatch (12k/trip), commissions, auto-bank sync, and external SMS/FCM remain deferred; **In-app real-time chat, in-chat order recording, seller mini-CRM, Push-to-Top marketing packages, dynamic Admin support/bank settings, and direct seller stall creation** are approved per user specification (`phan_tich_chi_tiet_tinh_nang_app_quan_ly_sap.txt`).
 4. **Definition of Done**: No feature is complete without backend validation, RBAC/ownership verification, error handling, tests passing after final edit, security check (where sensitive), and doc updates.

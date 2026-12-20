@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  api-and-admin:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chovinhomes
+          POSTGRES_PASSWORD: chovinhomes_dev_pass
+          POSTGRES_DB: cho_vinhomes
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://chovinhomes:chovinhomes_dev_pass@localhost:5432/cho_vinhomes?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret-32-characters-long
+      JWT_REFRESH_SECRET: ci-refresh-secret-32-characters-long
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --workspace=@cho-vinhomes/api prisma generate
+      - run: npx --workspace=@cho-vinhomes/api prisma migrate deploy
+      - run: npm --workspace=@cho-vinhomes/api run prisma:seed
+      - run: npm --workspace=@cho-vinhomes/api run typecheck
+      - run: npm --workspace=@cho-vinhomes/admin run typecheck
+      - run: npm --workspace=@cho-vinhomes/api test
+      - run: npm --workspace=@cho-vinhomes/api run test:e2e
+      - run: npm --workspace=@cho-vinhomes/admin test
+      - run: npm run build
+
+  mobile-flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: stable
+      - working-directory: apps/mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test

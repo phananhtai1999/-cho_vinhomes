@@ -172,15 +172,13 @@ stateDiagram-v2
 
 ---
 
-## 5. Out-of-Scope / Deferred Features (Require Separate Business Approval)
-1. Online checkout & shopping cart.
-2. Order placement & order lifecycle management.
-3. Delivery / logistics management.
-4. Marketplace commissions / escrow.
-5. Automatic bank webhook / payment gateway integration.
-6. **Live in-app chat**: Note that the existing prototype (`lib/main.dart`) includes a `"Tin nhắn"` bottom navigation tab placeholder. Per Section 3.8 of the specification, **in-app chat is deferred** and must NOT be implemented in MVP without explicit approval (recommended to replace that tab with `"Thông báo"` or `"Đơn của tôi"` / hide until approved — see `OD-05`).
-7. `MODERATOR` role & content reporting workflow (future phase).
-8. Push notifications (FCM/APNs) — initial MVP uses in-app notifications.
+## 5. Approved Feature Expansions (Per `/grill-me` & `phan_tich_chi_tiet_tinh_nang_app_quan_ly_sap.txt`)
+The following capabilities were explicitly approved by the user during the `/grill-me` review:
+1. **Direct Seller Stall Creation**: Any registered user may create their single stall (`DRAFT`/`PENDING_PAYMENT`) without waiting for Admin Resident Verification approval; confirming payment activates the stall and grants `VENDOR` privileges. Optional `building` & `apartmentCode` fields are supported on user profiles.
+2. **Marketing Push-to-Top (`Sạp Đẩy Top`)**: 3 configurable DB packages (`BOOST_3D` 50,000đ, `BOOST_7D` 100,000đ, `BOOST_30D` 300,000đ) paid via VietQR (`DAYTOP ...`) and confirmed atomically by Admin; featured stalls render at the top of Marketplace Home with fair random rotation per load and auto-expire via cron.
+3. **Real-time Chat, In-Chat Orders & Mini-CRM**: Socket.IO real-time messaging (text, image, product cards with quantity), in-chat order creation (`NEW` -> `DELIVERING` -> `COMPLETED`/`CANCELLED`), and Seller Customer CRM report (message timestamp, order count, total VND spent).
+4. **Support Center & Dynamic Admin Settings**: Configurable Bank VietQR info (`bank_config`) and Support links (`zaloUrl`, `facebookUrl`, `hotline` in `support_config`), plus 2-source Admin revenue breakdown (`STALL_RENTAL` + `MARKETING_BOOST`) and 7d/3d/1d expiry reminders.
+5. **Deferred**: Driver booking (`12,000đ/cuốc`), SMS/Zalo OTP, Firebase FCM keys, and SePay/Casso webhook remain out of scope for this release.
 
 ---
 

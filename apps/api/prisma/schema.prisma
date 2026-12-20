@@ -1,0 +1,480 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  VENDOR
+  SUPER_ADMIN
+  MODERATOR
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum StallStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PENDING_APPROVAL
+  ACTIVE
+  EXPIRING
+  EXPIRED
+  SUSPENDED
+}
+
+enum ProductAvailability {
+  AVAILABLE
+  SOLD_OUT
+  HIDDEN
+}
+
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+enum PaymentOrderType {
+  STALL_RENTAL
+  MARKETING_BOOST
+}
+
+enum ChatMessageType {
+  TEXT
+  IMAGE
+  PRODUCT_CARD
+  ORDER_CREATED
+}
+
+enum OrderStatus {
+  NEW
+  DELIVERING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id                 String   @id @default(uuid()) @db.Uuid
+  phone              String?  @unique @db.VarChar(20)
+  email              String?  @unique @db.VarChar(255)
+  passwordHash       String   @map("password_hash")
+  fullName           String   @map("full_name") @db.VarChar(120)
+  building           String?  @db.VarChar(60)
+  apartmentCode      String?  @map("apartment_code") @db.VarChar(60)
+  role               UserRole @default(CUSTOMER)
+  isResidentVerified Boolean  @default(false) @map("is_resident_verified")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  refreshTokens          RefreshToken[]
+  verificationsSubmitted ResidentVerification[] @relation("VerificationUser")
+  verificationsReviewed  ResidentVerification[] @relation("VerificationReviewer")
+  stall                  Stall?
+  products               Product[]
+  paymentOrders          PaymentOrder[]         @relation("PaymentVendor")
+  paymentsConfirmed      PaymentOrder[]         @relation("PaymentConfirmer")
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+  buyerConversations     Conversation[]         @relation("BuyerConversations")
+  sentMessages           ChatMessage[]          @relation("MessageSender")
+  buyerOrders            Order[]                @relation("BuyerOrders")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  deviceInfo String?   @map("device_info") @db.VarChar(255)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt, revokedAt])
+  @@map("refresh_tokens")
+}
+
+model Community {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique @db.VarChar(50)
+  name      String   @db.VarChar(150)
+  city      String   @default("Ho Chi Minh City") @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  verifications ResidentVerification[]
+  stalls        Stall[]
+
+  @@map("communities")
+}
+
+model Category {
+  id        String  @id @default(uuid()) @db.Uuid
+  slug      String  @unique @db.VarChar(80)
+  name      String  @db.VarChar(100)
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  stalls   StallCategory[]
+  products Product[]
+
+  @@map("categories")
+}
+
+model ResidentVerification {
+  id              String             @id @default(uuid()) @db.Uuid
+  userId          String             @map("user_id") @db.Uuid
+  communityId     String             @map("community_id") @db.Uuid
+  building        String             @db.VarChar(60)
+  apartmentCode   String             @map("apartment_code") @db.VarChar(60)
+  fullName        String             @map("full_name") @db.VarChar(120)
+  phone           String             @db.VarChar(20)
+  documentKey     String             @map("document_key")
+  status          VerificationStatus @default(PENDING)
+  rejectionReason String?            @map("rejection_reason")
+  reviewedBy      String?            @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime?          @map("reviewed_at") @db.Timestamptz
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  user      User      @relation("VerificationUser", fields: [userId], references: [id], onDelete: Restrict)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  reviewer  User?     @relation("VerificationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@map("resident_verifications")
+}
+
+model Stall {
+  id                    String      @id @default(uuid()) @db.Uuid
+  ownerId               String      @unique @map("owner_id") @db.Uuid
+  communityId           String      @map("community_id") @db.Uuid
+  name                  String      @db.VarChar(120)
+  slug                  String      @unique @db.VarChar(140)
+  description           String
+  openingHours          String?     @map("opening_hours") @db.VarChar(120)
+  avatarKey             String?     @map("avatar_key")
+  coverKey              String?     @map("cover_key")
+  publicPhone           String?     @map("public_phone") @db.VarChar(20)
+  publicContactNote     String?     @map("public_contact_note") @db.VarChar(255)
+  status                StallStatus @default(DRAFT)
+  subscriptionStartsAt  DateTime?   @map("subscription_starts_at") @db.Timestamptz
+  subscriptionExpiresAt DateTime?   @map("subscription_expires_at") @db.Timestamptz
+  featuredUntil         DateTime?   @map("featured_until") @db.Timestamptz
+  suspendedReason       String?     @map("suspended_reason")
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  owner         User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  community     Community           @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  categories    StallCategory[]
+  products      Product[]
+  paymentOrders PaymentOrder[]
+  subscriptions StallSubscription[]
+  boosts        StallBoost[]
+  conversations Conversation[]
+  orders        Order[]
+
+  @@index([status, communityId])
+  @@index([subscriptionExpiresAt, status])
+  @@index([featuredUntil, status])
+  @@map("stalls")
+}
+
+model StallCategory {
+  stallId    String @map("stall_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  stall    Stall    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([stallId, categoryId])
+  @@map("stall_categories")
+}
+
+model Product {
+  id            String              @id @default(uuid()) @db.Uuid
+  stallId       String              @map("stall_id") @db.Uuid
+  vendorId      String              @map("vendor_id") @db.Uuid
+  categoryId    String              @map("category_id") @db.Uuid
+  name          String              @db.VarChar(160)
+  description   String
+  priceVnd      Int                 @map("price_vnd")
+  stockQuantity Int?                @map("stock_quantity")
+  availability  ProductAvailability @default(AVAILABLE)
+  deletedAt     DateTime?           @map("deleted_at") @db.Timestamptz
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  stall    Stall          @relation(fields: [stallId], references: [id], onDelete: Restrict)
+  vendor   User           @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images   ProductImage[]
+
+  @@index([stallId, availability, deletedAt])
+  @@index([deletedAt, availability, createdAt])
+  @@index([categoryId, availability])
+  @@index([vendorId])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  imageKey  String   @map("image_key")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model RentalPackage {
+  id              String   @id @default(uuid()) @db.Uuid
+  code            String   @unique @db.VarChar(40)
+  name            String   @db.VarChar(100)
+  durationMonths  Int      @map("duration_months")
+  priceVnd        Int      @map("price_vnd")
+  discountPercent Int      @default(0) @map("discount_percent")
+  isActive        Boolean  @default(true) @map("is_active")
+  sortOrder       Int      @default(0) @map("sort_order")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  paymentOrders PaymentOrder[]
+  subscriptions StallSubscription[]
+
+  @@map("rental_packages")
+}
+
+model MarketingPackage {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique @db.VarChar(40)
+  name         String   @db.VarChar(100)
+  durationDays Int      @map("duration_days")
+  priceVnd     Int      @map("price_vnd")
+  isActive     Boolean  @default(true) @map("is_active")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  paymentOrders PaymentOrder[]
+  boosts        StallBoost[]
+
+  @@map("marketing_packages")
+}
+
+model PaymentOrder {
+  id                     String           @id @default(uuid()) @db.Uuid
+  orderType              PaymentOrderType @default(STALL_RENTAL) @map("order_type")
+  vendorId               String           @map("vendor_id") @db.Uuid
+  stallId                String           @map("stall_id") @db.Uuid
+  packageId              String?          @map("package_id") @db.Uuid
+  marketingPackageId     String?          @map("marketing_package_id") @db.Uuid
+  expectedAmountVnd      Int              @map("expected_amount_vnd")
+  durationMonthsSnapshot Int?             @map("duration_months_snapshot")
+  durationDaysSnapshot   Int?             @map("duration_days_snapshot")
+  transferCode           String           @unique @map("transfer_code") @db.VarChar(40)
+  status             PaymentStatus    @default(PENDING)
+  receiptImageKey    String?          @map("receipt_image_key")
+  transferNote       String?          @map("transfer_note") @db.VarChar(255)
+  submittedAt        DateTime?        @map("submitted_at") @db.Timestamptz
+  confirmedBy        String?          @map("confirmed_by") @db.Uuid
+  confirmedAt        DateTime?        @map("confirmed_at") @db.Timestamptz
+  rejectionReason    String?          @map("rejection_reason")
+  expiresAt          DateTime         @map("expires_at") @db.Timestamptz
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  vendor           User               @relation("PaymentVendor", fields: [vendorId], references: [id], onDelete: Restrict)
+  stall            Stall              @relation(fields: [stallId], references: [id], onDelete: Restrict)
+  package          RentalPackage?     @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  marketingPackage MarketingPackage?  @relation(fields: [marketingPackageId], references: [id], onDelete: Restrict)
+  confirmer        User?              @relation("PaymentConfirmer", fields: [confirmedBy], references: [id], onDelete: SetNull)
+  subscription     StallSubscription?
+  boost            StallBoost?
+
+  @@index([status, createdAt])
+  @@index([orderType, status])
+  @@index([vendorId, createdAt])
+  @@index([stallId, createdAt])
+  @@map("payment_orders")
+}
+
+model StallSubscription {
+  id             String   @id @default(uuid()) @db.Uuid
+  stallId        String   @map("stall_id") @db.Uuid
+  paymentOrderId String   @unique @map("payment_order_id") @db.Uuid
+  packageId      String   @map("package_id") @db.Uuid
+  startsAt       DateTime @map("starts_at") @db.Timestamptz
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz
+  isRenewal      Boolean  @default(false) @map("is_renewal")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  stall        Stall         @relation(fields: [stallId], references: [id], onDelete: Restrict)
+  paymentOrder PaymentOrder  @relation(fields: [paymentOrderId], references: [id], onDelete: Restrict)
+  package      RentalPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+
+  @@index([stallId, createdAt])
+  @@map("stall_subscriptions")
+}
+
+model StallBoost {
+  id                 String   @id @default(uuid()) @db.Uuid
+  stallId            String   @map("stall_id") @db.Uuid
+  paymentOrderId     String   @unique @map("payment_order_id") @db.Uuid
+  marketingPackageId String   @map("marketing_package_id") @db.Uuid
+  startsAt           DateTime @map("starts_at") @db.Timestamptz
+  expiresAt          DateTime @map("expires_at") @db.Timestamptz
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  stall            Stall            @relation(fields: [stallId], references: [id], onDelete: Restrict)
+  paymentOrder     PaymentOrder     @relation(fields: [paymentOrderId], references: [id], onDelete: Restrict)
+  marketingPackage MarketingPackage @relation(fields: [marketingPackageId], references: [id], onDelete: Restrict)
+
+  @@index([stallId, createdAt])
+  @@map("stall_boosts")
+}
+
+model Conversation {
+  id            String    @id @default(uuid()) @db.Uuid
+  stallId       String    @map("stall_id") @db.Uuid
+  buyerId       String    @map("buyer_id") @db.Uuid
+  lastMessageAt DateTime? @map("last_message_at") @db.Timestamptz
+  lastPreview   String?   @map("last_preview") @db.VarChar(200)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  stall    Stall         @relation(fields: [stallId], references: [id], onDelete: Restrict)
+  buyer    User          @relation("BuyerConversations", fields: [buyerId], references: [id], onDelete: Restrict)
+  messages ChatMessage[]
+  orders   Order[]
+
+  @@unique([stallId, buyerId])
+  @@index([buyerId, lastMessageAt])
+  @@index([stallId, lastMessageAt])
+  @@map("conversations")
+}
+
+model ChatMessage {
+  id             String          @id @default(uuid()) @db.Uuid
+  conversationId String          @map("conversation_id") @db.Uuid
+  senderId       String          @map("sender_id") @db.Uuid
+  type           ChatMessageType @default(TEXT)
+  content        String?
+  imageKey       String?         @map("image_key")
+  productJson    Json?           @map("product_json")
+  orderId        String?         @map("order_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
+}
+
+model Order {
+  id              String      @id @default(uuid()) @db.Uuid
+  orderCode       String      @unique @map("order_code") @db.VarChar(32)
+  stallId         String      @map("stall_id") @db.Uuid
+  buyerId         String      @map("buyer_id") @db.Uuid
+  conversationId  String?     @map("conversation_id") @db.Uuid
+  status          OrderStatus @default(NEW)
+  totalAmountVnd  Int         @map("total_amount_vnd")
+  deliveryAddress String?     @map("delivery_address") @db.VarChar(200)
+  note            String?     @db.VarChar(255)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  stall        Stall         @relation(fields: [stallId], references: [id], onDelete: Restrict)
+  buyer        User          @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Restrict)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+
+  @@index([stallId, createdAt])
+  @@index([stallId, status])
+  @@index([buyerId, createdAt])
+  @@index([buyerId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String  @id @default(uuid()) @db.Uuid
+  orderId      String  @map("order_id") @db.Uuid
+  productId    String? @map("product_id") @db.Uuid
+  productName  String  @map("product_name") @db.VarChar(160)
+  unitPriceVnd Int     @map("unit_price_vnd")
+  quantity     Int
+  lineTotalVnd Int     @map("line_total_vnd")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Notification {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  type         String    @db.VarChar(50)
+  title        String    @db.VarChar(160)
+  body         String
+  metadataJson Json?     @map("metadata_json")
+  dedupKey     String?   @unique @map("dedup_key") @db.VarChar(160)
+  isRead       Boolean   @default(false) @map("is_read")
+  readAt       DateTime? @map("read_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  actorRole  String   @map("actor_role") @db.VarChar(30)
+  action     String   @db.VarChar(80)
+  entityType String   @map("entity_type") @db.VarChar(60)
+  entityId   String   @map("entity_id") @db.Uuid
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  key       String   @id @db.VarChar(80)
+  valueJson Json     @map("value_json")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("system_settings")
+}
